@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="ระบบจัดการคลังพัสดุ ติดตามยอดคงเหลือ แจ้งเตือนรายการใกล้หมด และบันทึกประวัติการรับเข้า-เบิกออก"
+    />
+    <title>คลังพัสดุ — ระบบจัดการสต็อก</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f7a53'/%3E%3Cpath d='M16 7 7 12v8l9 5 9-5v-8l-9-5Z' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M7 12l9 5 9-5M16 17v8' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="assets/css/style.css?v=3" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"
+            />
+            <path d="m3.3 7 8.7 5 8.7-5" />
+            <path d="M12 22V12" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>คลังพัสดุ</h1>
+          <span class="brand-sub">ระบบจัดการสต็อกและเบิก–จ่าย</span>
+        </div>
+      </div>
+      <nav aria-label="เมนูหลัก">
+        <button type="button" data-view="dash">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect width="7" height="9" x="3" y="3" rx="1" />
+            <rect width="7" height="5" x="14" y="3" rx="1" />
+            <rect width="7" height="9" x="14" y="12" rx="1" />
+            <rect width="7" height="5" x="3" y="16" rx="1" />
+          </svg>
+          แดชบอร์ด
+        </button>
+        <button type="button" data-view="stock">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m7.5 4.27 9 5.15" />
+            <path
+              d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"
+            />
+            <path d="m3.3 7 8.7 5 8.7-5" />
+            <path d="M12 22V12" />
+          </svg>
+          จัดการคลัง
+        </button>
+        <button type="button" data-view="log">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M12 7v5l4 2" />
+          </svg>
+          ประวัติ
+        </button>
+      </nav>
+    </header>
+
+    <main>
+      <p id="demo" hidden>
+        โหมดทดลอง: ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น ใส่ URL ใน
+        assets/js/api.js เพื่อเชื่อม Google Sheets
+      </p>
+      <p id="msg" role="status"></p>
+
+      <section id="dash">
+        <div id="stats" aria-label="ภาพรวมคลังพัสดุ"></div>
+        <div
+          id="breakdown"
+          aria-label="สรุปยอดคงเหลือแยกตามรายการและประเภท"
+        ></div>
+
+        <div class="section-head is-alert">
+          <div class="section-title-group">
+            <h2>ใกล้หมด <span class="sec-count" id="low-count"></span></h2>
+            <p class="section-note">
+              รายการที่จำนวนคงเหลือต่ำกว่าหรือเท่ากับเกณฑ์ขั้นต่ำ
+            </p>
+          </div>
+        </div>
+        <div class="scroll"><table id="low"></table></div>
+
+        <div class="section-head">
+          <div class="section-title-group">
+            <h2>
+              อัปเดตล่าสุด <span class="sec-count" id="recent-count"></span>
+            </h2>
+            <p class="section-note">
+              รายการสิ่งของที่มีการแก้ไขหรือรับเข้า–เบิกออกล่าสุด
+            </p>
+          </div>
+          <button type="button" class="link-btn" data-goto="stock">
+            ดูทั้งหมดในจัดการคลัง
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14" />
+              <path d="m12 5 7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+        <div class="scroll"><table id="recent"></table></div>
+      </section>
+
+      <section id="stock">
+        <div class="bar">
+          <input
+            id="q"
+            type="search"
+            placeholder="ค้นหารหัสหรือชื่อ"
+            aria-label="ค้นหารหัสหรือชื่อ"
+          />
+          <select id="cat" aria-label="ประเภท"></select>
+          <button type="button" class="primary" id="add">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            เพิ่มรายการ
+          </button>
+        </div>
+        <div class="scroll"><table id="items"></table></div>
+      </section>
+
+      <section id="log">
+        <div class="bar">
+          <input
+            id="lq"
+            type="search"
+            placeholder="ค้นหารหัสหรือชื่อ"
+            aria-label="ค้นหาประวัติ"
+          />
+          <select id="lt" aria-label="ประเภทรายการ">
+            <option value="">รับเข้าและเบิกออก</option>
+            <option value="IN">รับเข้า</option>
+            <option value="OUT">เบิกออก</option>
+          </select>
+          <label>ตั้งแต่ <input id="from" type="date" /></label>
+          <label>ถึง <input id="to" type="date" /></label>
+        </div>
+        <div class="scroll"><table id="txs"></table></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      คลังพัสดุ &middot; ระบบบันทึกและตรวจสอบพัสดุคงคลัง
+    </footer>
+
+    <dialog id="dlg">
+      <form id="form">
+        <h2 id="dt"></h2>
+        <div id="fields"></div>
+        <p id="err" role="alert"></p>
+        <div class="bar">
+          <button type="button" id="cancel">ยกเลิก</button>
+          <button type="submit" class="primary" id="ok">บันทึก</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="assets/js/api.js?v=3"></script>
+    <script src="assets/js/inventory.js?v=3"></script>
+    <script src="assets/js/app.js?v=3"></script>
+  </body>
+</html>
