@@ -76,7 +76,10 @@ const table = (heads, rows, emptyText = "ไม่มีรายการ", emp
 };
 
 const itemCell = (i) => {
-  const desc = String(i.description ?? "").trim();
+  const desc = [
+    String(i.description ?? "").trim(),
+    Number(i.price) > 0 ? `${fmtNum(i.price)} บาท/หน่วย` : "",
+  ].filter(Boolean).join(" · ");
   return `<div class="item-cell">
     <div class="item-title-row">
       <span class="code-chip">${esc(i.item_id)}</span>
@@ -178,7 +181,7 @@ function renderStats(live, total, lowCount, catCount) {
     <div class="stat-card" data-jump="bd-item" role="button" tabindex="0" title="ดูยอดคงเหลือแยกตามรายการ">
       <div class="stat-top"><span>คงเหลือรวม</span><span class="stat-ico">${icoLayers}</span></div>
       <b class="stat-val">${fmtNum(total)}</b>
-      <span class="stat-sub">ดูแยกตามรายการด้านล่าง ↓</span>
+      <span class="stat-sub">มูลค่า ${fmtNum(Math.round(live.reduce((s, i) => s + qtyOf(i) * (Number(i.price) || 0), 0) * 100) / 100)} บาท</span>
     </div>
     <div class="stat-card${lowCount > 0 ? " warn" : ""}" data-jump="low" role="button" tabindex="0" title="ดูรายการใกล้หมด">
       <div class="stat-top"><span>ใกล้หมด / หมด</span><span class="stat-ico">${icoAlert}</span></div>
@@ -400,7 +403,7 @@ function render() {
   const categories = buildCategories(live);
   const lowItems = live
     .filter((i) => qtyOf(i) <= LOW_STOCK)
-    .sort((a, b) => qtyOf(a) - qtyOf(b));
+    .sort((a, b) => (qtyOf(a) <= 0) - (qtyOf(b) <= 0) || qtyOf(a) - qtyOf(b));
   const recentItems = [...live]
     .sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0))
     .slice(0, 6);
@@ -425,7 +428,7 @@ function render() {
       "สถานะ",
       { label: "เติมสต็อก", cls: "act-head" },
     ],
-    lowItems.map((i) => dashRow(i, Math.max(LOW_STOCK * 2, 1), { lowOnly: true })),
+    lowItems.slice(0, 20).map((i) => dashRow(i, Math.max(LOW_STOCK * 2, 1), { lowOnly: true })),
     "สต็อกทุกรายการอยู่ในเกณฑ์ปกติ",
     true,
   );
@@ -501,7 +504,7 @@ function render() {
           <td><span class="badge ${t.transaction_type === "IN" ? "badge-in" : "badge-out"}">${t.transaction_type === "IN" ? "รับเข้า" : "เบิกออก"}</span></td>
           <td class="num">${t.transaction_type === "IN" ? "+" : "−"}${fmtNum(t.quantity)}</td>
           <td class="num">${fmtNum(t.balance_after)}</td>
-          <td class="muted-cell">${esc(t.note) || "-"}</td>
+          <td class="muted-cell">${esc([t.department, t.note].filter(Boolean).join(" · ")) || "-"}</td>
         </tr>`,
       ),
     "ยังไม่มีประวัติรับเข้า–เบิกออก",

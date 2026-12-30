@@ -1,6 +1,10 @@
 let job;
 // ประเภทตั้งต้น เพิ่มหรือแก้ได้ที่นี่
-const BASE_CATS = ["อุปกรณ์คอมพิวเตอร์", "เครื่องเขียน"];
+const BASE_CATS = ["เวชภัณฑ์มิใช่ยา", "วัสดุการแพทย์", "วัสดุวิทยาศาสตร์การแพทย์", "วัสดุทันตกรรม", "ครุภัณฑ์การแพทย์", "โครงการ"];
+// หน่วยเบิก (จากชีตสรุปยอดจ่าย)
+const DEPTS = ["อุบัติเหตุฉุกเฉิน", "ผู้ป่วยใน", "ผู้ป่วยนอก", "จ่ายกลาง", "ปฐมภูมิฯ", "ทันตกรรม", "ห้องคลอด", "เภสัชกรรม", "เทคนิคการแพทย์", "ไตเทียม", "งานเอ็กซเรย์", "งานประกัน", "ฝังเข็ม", "นวดแพทย์แผนไทย", "ขาเทียม", "กายภาพบำบัด", "กิจกรรมบำบัด", "ทุคคตเวช", "ฝ่ายผลิต", "ผิวหนัง", "โรงครัว", "จิตเวช", "บริหาร", "ห้องผ่าตัด", "แม่บ้าน", "รพ.สต.ตะโกสูง", "รพ.สต.ลำเหย", "รพ.สต.ดอนพุทรา", "รพ.สต.ห้วยพระ", "รพ.สต.ห้วยด้วน", "รพ.สต.บ้านภูมิ", "รพ.สต.ลำลูกบัว", "รพ.สต.เลาเต่า"];
+const deptField = () => `<label>หน่วยเบิก<select name="department" style="display:block;width:100%" required>
+  <option value="">เลือกหน่วยเบิก</option>${DEPTS.map((d) => `<option>${d}</option>`).join("")}</select></label>`;
 const NEW_CAT = "__new__";
 const cats = () =>
   [
@@ -48,7 +52,8 @@ function open(act, id) {
   const info =
     field("item_name", "ชื่อสิ่งของ", i.item_name) +
     catField(i.category) +
-    field("description", "รายละเอียด (ไม่บังคับ)", i.description, "");
+    field("description", "รายละเอียด (ไม่บังคับ)", i.description, "") +
+    field("price", "ราคา/หน่วย (บาท)", i.price || 0, 'type="number" min="0" step="any" required');
   let title,
     html,
     action,
@@ -79,6 +84,7 @@ function open(act, id) {
     action = "adjustStock";
     extra.type = act;
     html =
+      (act === "OUT" ? deptField() : "") +
       field(
         "amount",
         "จำนวน",
